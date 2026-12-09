@@ -1303,13 +1303,13 @@ function vTriagem(){
   const f=S.triF,jf=S.triJ||'todas';let L=S.triagem.filter(x=>((x.status||'nova')===f||(f==='todas')||(f==='venc'&&(x.status||'nova')==='nova'&&x.prazoPje&&x.prazoPje<=new Date(Date.now()+3*864e5).toISOString().slice(0,10))||(f==='convertida'&&x.status==='feito'))&&(jf==='todas'||justica(x)===jf));
   const cJ=k=>S.triagem.filter(x=>(x.status||'nova')==='nova'&&(k==='todas'||justica(x)===k)).length;
   if(S.q)L=L.filter(x=>[x.processo,x.partes,x.tipoDocumento,x.resumo,x.tribunal].join(' ').toLowerCase().includes(S.q.toLowerCase()));
-  const ord={alta:0,media:1,baixa:2};L.sort((a,b)=>(f==='nova'||f==='venc')?((a.prazoPje||'9999').localeCompare(b.prazoPje||'9999')||(ord[a.urgencia]??1)-(ord[b.urgencia]??1)||(b.disponibilizacao||'').localeCompare(a.disponibilizacao||'')):(b.disponibilizacao||'').localeCompare(a.disponibilizacao||''));
+  const ord={alta:0,media:1,baixa:2};L.sort((a,b)=>(f==='nova'||f==='venc')?((S.triO==='recente'?0:(a.prazoPje||'9999').localeCompare(b.prazoPje||'9999'))||(S.triO==='recente'?(b.disponibilizacao||'').localeCompare(a.disponibilizacao||''):0)||(ord[a.urgencia]??1)-(ord[b.urgencia]??1)||(b.disponibilizacao||'').localeCompare(a.disponibilizacao||'')):(b.disponibilizacao||'').localeCompare(a.disponibilizacao||''));
   OUT.clear();if(f==='nova'||f==='venc'){const seen={};L=L.filter(x=>{const k=normProc(x.processo);if(!k)return true;if(seen[k]){OUT.get(seen[k].id).push(x);return false}seen[k]=x;OUT.set(x.id,[]);return true})}
   const nN=S.triagem.filter(x=>(x.status||'nova')==='nova').length,nB=f==='nova'?L.filter(x=>x.urgencia==='baixa').length:0;
   const ult=S.triagem.reduce((m,x)=>x.capturadoEm>m?x.capturadoEm:m,'');
   return `<h2>${nN?`${nN} publicaç${nN>1?'ões':'ão'} para triar`:'Triagem em dia'}</h2>
   <p class="sub">Publicações do DJEN (pelas OABs e partes monitoradas) e recortes do Projuris encaminhados ao e-mail, capturados de hora em hora, das 7h às 19h, nos dias úteis. A IA resume e sugere a providência; nada vira prazo sem alguém aprovar. ${ult?'Última captura: '+esc(stampBr(ult))+'.':''}</p>${triVSeg()}
-  <div class="bar"><div class="seg">${[['nova','A triar'],['venc','Vencem em 3 dias'],['convertida','Viraram prazo ou feitas'],['descartada','Sem providência'],['todas','Todas']].map(([k,t])=>`<button data-tf="${k}" class="${f===k?'on':''}">${t}</button>`).join('')}</div>
+  <div class="bar"><div class="seg">${[['prazo','Por prazo'],['recente','Mais recentes']].map(([k,t])=>`<button data-to="${k}" class="${(S.triO||'prazo')===k?'on':''}">${t}</button>`).join('')}</div><div class="seg">${[['nova','A triar'],['venc','Vencem em 3 dias'],['convertida','Viraram prazo ou feitas'],['descartada','Sem providência'],['todas','Todas']].map(([k,t])=>`<button data-tf="${k}" class="${f===k?'on':''}">${t}</button>`).join('')}</div>
   <div class="seg">${[['todas','Todas as justiças'],['Trabalho','Trabalho'],['Estadual','Estadual'],['Federal','Federal']].map(([k,t])=>`<button data-tj="${k}" class="${jf===k?'on':''}">${t} <span class="hint">${cJ(k)}</span></button>`).join('')}</div>
   ${f==='nova'&&nB?`<button class="btn g s" data-act="triBulk" title="Marca como sem providência todas as publicações só informativas desta lista">Dispensar ${nB} informativa${nB>1?'s':''}</button>`:''}</div>
   ${L.length?L.slice(0,S.triN).map(triCard).join('')+(L.length>S.triN?`<div class="bar" style="justify-content:center"><button class="btn g" data-act="triMore">Mostrar mais ${Math.min(40,L.length-S.triN)} de ${L.length-S.triN}</button></div>`:''):`<div class="empty">${f==='nova'?'Nenhuma publicação nova. A captura roda nos dias úteis às 7h30 e 13h30, com o computador ligado e o Claude aberto.':'Nada aqui.'}</div>`}`;
@@ -2489,7 +2489,7 @@ document.addEventListener('click',async ev=>{
     if(mi){S.mine=mi.dataset.mine==='1';try{localStorage.setItem('mine',S.mine?'1':'')}catch(e){}return render()}
     if(lf){S.listF=lf.dataset.lf;return render()}
     const kf=ev.target.closest('[data-kf]');if(kf){ev.preventDefault();if(kf.dataset.kf==='amanha'){S.calM=tomorrow().slice(0,7);S.calSel=tomorrow();location.hash='pauta'}else{S.listF=kf.dataset.kf;location.hash='lista'}render();return}
-    const tf=ev.target.closest('[data-tf]');if(tf){S.triF=tf.dataset.tf;S.triN=40;return render()}
+    const to=ev.target.closest('[data-to]');if(to){S.triO=to.dataset.to;S.triN=40;return render()}const tf=ev.target.closest('[data-tf]');if(tf){S.triF=tf.dataset.tf;S.triN=40;return render()}
     const tv=ev.target.closest('[data-tv]');if(tv){S.triV=tv.dataset.tv;try{localStorage.setItem('triV',S.triV)}catch(e){}return render()}
     const tj=ev.target.closest('[data-tj]');if(tj){S.triJ=tj.dataset.tj;S.triN=40;return render()}
     return}
